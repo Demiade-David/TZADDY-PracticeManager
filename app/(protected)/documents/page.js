@@ -13,6 +13,7 @@ export default function DocumentsPage() {
   const [showModal, setShowModal] = useState(false);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   const [selectedFile, setSelectedFile] = useState(null);
 
@@ -183,18 +184,44 @@ export default function DocumentsPage() {
       return;
     }
 
+    const maxFileSize = 50 * 1024 * 1024;
+    if (selectedFile.size > maxFileSize) {
+      alert("Please select a file smaller than 50 MB.");
+      return;
+    }
+
     try {
       setUploading(true);
+      setUploadProgress(0);
 
-      alert(
-        "File selected successfully. Secure file storage will be connected next.",
-      );
+      const formData = new FormData();
+      formData.append("file", selectedFile);
+      formData.append("client", form.client);
+      formData.append("name", form.name);
+      formData.append("documentType", form.documentType);
+      formData.append("engagement", form.engagement);
+      formData.append("filing", form.filing);
+      formData.append("notes", form.notes);
+
+      const response = await fetch("/api/documents", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Unable to save the document.");
+      }
+
+      setDocuments((current) => [data, ...current]);
+      setShowModal(false);
+      resetForm();
     } catch (error) {
       console.error("Document attachment error:", error);
-
-      alert("Something went wrong while preparing the document.");
+      alert(error.message || "Something went wrong while uploading the document.");
     } finally {
       setUploading(false);
+      setUploadProgress(0);
     }
   }
 
@@ -337,9 +364,12 @@ export default function DocumentsPage() {
                             </p>
 
                             {document.fileName && (
-                              <p className="text-xs text-slate-500">
+                              <a
+                                href={`/api/documents/${document._id}/file`}
+                                className="text-xs text-blue-700 hover:underline"
+                              >
                                 {document.fileName}
-                              </p>
+                              </a>
                             )}
                           </div>
                         </div>
@@ -602,7 +632,9 @@ export default function DocumentsPage() {
                   disabled={uploading}
                   className="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {uploading ? "Preparing..." : "Attach Document"}
+                  {uploading
+                    ? `Uploading... ${uploadProgress}%`
+                    : "Attach Document"}
                 </button>
               </div>
             </form>

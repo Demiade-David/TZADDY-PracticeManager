@@ -39,6 +39,17 @@ const DocumentSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    fileId: {
+      type: mongoose.Schema.Types.ObjectId,
+    },
+    fileContentType: {
+      type: String,
+      trim: true,
+    },
+    fileSize: {
+      type: Number,
+      min: 0,
+    },
 
     uploadedBy: {
       type: mongoose.Schema.Types.ObjectId,
